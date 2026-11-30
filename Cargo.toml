@@ -1,6 +1,11 @@
 [package]
 name = "compositron"
-version = "0.1.0"
+version = "0.0.1-alpha.1"
+description = "High-Performance All-In-One Data Analysis Toolkit for Multi-Technique Positron Annihiliation Spectroscopy"
+authors = ["Maximilian Suhr"]
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/Masu811/Compositron"
 edition = "2024"
 
 [dependencies]
