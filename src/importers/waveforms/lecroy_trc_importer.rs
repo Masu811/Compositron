@@ -560,10 +560,14 @@ pub fn import_lecroy_trc(
 
     let mut trigger_times: Vec<u64> = Vec::new();
 
-    for i in 0..n_subarrays as usize {
-        trigger_times.push((
-            (trc_file.trigtime[i].0 + trc_file.trigtime[i].1) * 1e12
-        ) as u64);
+    if n_subarrays == 0 {
+        trigger_times.push(0);
+    } else {
+        for i in 0..n_subarrays as usize {
+            trigger_times.push((
+                (trc_file.trigtime[i].0 + trc_file.trigtime[i].1) * 1e12
+            ) as u64);
+        }
     }
 
     Ok(WaveformArray::new(

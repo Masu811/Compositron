@@ -21,6 +21,9 @@ pub enum AnalysisError {
         size: usize,
     },
 
+    #[error("Invalid time range")]
+    InvalidTimeRange,
+
     #[error(
         "Cannot convert units of {from_unit} to LSB due to missing {missing_factor}"
     )]
@@ -250,10 +253,14 @@ pub enum TimeStep {
 
 
 impl TimeStep {
-    pub fn to_samples(&self, time_channel_disp: f64) -> usize {
+    pub fn to_samples(&self, time_channel_disp: f64) -> Result<usize, AnalysisError> {
         match self {
-            TimeStep::Time(t) => (t / time_channel_disp) as usize,
-            TimeStep::Samples(i) => *i,
+            TimeStep::Time(t) => if *t < 0. {
+                Err(AnalysisError::InvalidTimeRange)
+            } else {
+                Ok((t / time_channel_disp) as usize)
+            },
+            TimeStep::Samples(i) => Ok(*i),
         }
     }
 }
@@ -267,12 +274,21 @@ pub enum TimeRange {
 
 
 impl TimeRange {
-    pub fn to_samples(&self, time_channel_disp: f64) -> (usize, usize) {
+    pub fn to_samples(&self, time_channel_disp: f64) -> Result<(usize, usize), AnalysisError> {
         match self {
-            TimeRange::Time(t1, t2) => (
-                (t1 / time_channel_disp) as usize, (t2 / time_channel_disp) as usize
-            ),
-            TimeRange::Samples(i1, i2) => (*i1, *i2),
+            TimeRange::Time(t1, t2) => if *t1 < 0. || *t2 < 0. || t2 < t1 {
+                Err(AnalysisError::InvalidTimeRange)
+            } else {
+                Ok((
+                    (t1 / time_channel_disp) as usize,
+                    (t2 / time_channel_disp) as usize,
+                ))
+            },
+            TimeRange::Samples(i1, i2) => if i2 < i1 {
+                Err(AnalysisError::InvalidTimeRange)
+            } else {
+                Ok((*i1, *i2))
+            },
         }
     }
 }
@@ -705,17 +721,10 @@ impl Waveform {
     pub fn average_range(
         &mut self, time_range: TimeRange
     ) -> Result<Average, AnalysisError> {
-        let (i1, i2) = time_range.to_samples(self.time_channel_disp);
+        let (i1, i2) = time_range.to_samples(self.time_channel_disp)?;
 
-        let n = self.trace.len();
-
-        if i1 >= n {
-            return Err(AnalysisError::IndexError { idx: i1 as isize, size: n });
-        }
-
-        if i2 >= n {
-            return Err(AnalysisError::IndexError { idx: i2 as isize, size: n });
-        }
+        let i1 = i1.min(self.trace.len().saturating_sub(1));
+        let i2 = i2.min(self.trace.len().saturating_sub(1));
 
         let integration_range = (i2 - i1) as f64;
 
@@ -822,7 +831,10 @@ impl Waveform {
             return Err(AnalysisError::NoBaseline);
         };
 
-        let (i1, i2) = time_range.to_samples(self.time_channel_disp);
+        let (i1, i2) = time_range.to_samples(self.time_channel_disp)?;
+
+        let i1 = i1.min(self.trace.len().saturating_sub(1));
+        let i2 = i2.min(self.trace.len().saturating_sub(1));
 
         let integration_range = (i2 - i1) as f64;
 
@@ -855,25 +867,11 @@ impl Waveform {
 
         let extr_idx = extr_elem.idx;
 
-        let i1 = integration_range_before_pulse_max.to_samples(self.time_channel_disp);
-        let i2 = integration_range_after_pulse_max.to_samples(self.time_channel_disp);
+        let i1 = integration_range_before_pulse_max.to_samples(self.time_channel_disp)?;
+        let i2 = integration_range_after_pulse_max.to_samples(self.time_channel_disp)?;
 
-        let n = self.trace.len();
-
-        if i1 > extr_idx {
-            return Err(AnalysisError::IndexError {
-                idx: extr_idx as isize - i1 as isize, size: n
-            });
-        }
-
-        if i2 + extr_idx >= n {
-            return Err(AnalysisError::IndexError {
-                idx: (i2 + extr_idx) as isize, size: n
-            });
-        }
-
-        let i1 = extr_idx - i1;
-        let i2 = extr_idx + i2;
+        let i1 = extr_idx.saturating_sub(i1);
+        let i2 = (extr_idx + i2).min(self.trace.len().saturating_sub(1));
 
         let integration_range = (i2 - i1) as f64;
 
@@ -980,8 +978,16 @@ impl WaveformList {
 
     pub fn transform(
         &self, transform: impl TransformWaveform,
-    ) -> Result<WaveformList, AnalysisError> {
-        todo!();
+    ) -> WaveformList {
+        let mut data = Vec::new();
+
+        for wf in self.data.iter() {
+            data.push(transform.transform(wf));
+        }
+
+        WaveformList::new(
+            self.name.clone(), Vec::with_capacity(self.data.len())
+        )
     }
 
 
@@ -1017,11 +1023,8 @@ impl WaveformList {
 
 
     pub fn to_eventlist(
-        &self,
-        eventlist: &mut EventList,
-        pre_filter_transforms: Option<&[impl TransformWaveform]>,
-        filters: Option<&[impl FilterWaveform]>,
-    ) {
+        &self, columns: HashMap<WaveformParam, String>,
+    ) -> Result<EventList, AnalysisError> {
         todo!();
     }
 }
@@ -1118,24 +1121,17 @@ impl WaveformArray {
     pub fn average_range(
         &mut self, time_range: TimeRange
     ) -> Result<AverageArray, AnalysisError> {
-        let (i1, i2) = time_range.to_samples(self.time_channel_disp);
-
-        let n = self.traces[0].len();
-
-        if i1 >= n {
-            return Err(AnalysisError::IndexError { idx: i1 as isize, size: n });
-        }
-
-        if i2 >= n {
-            return Err(AnalysisError::IndexError { idx: i2 as isize, size: n });
-        }
-
-        let integration_range = (i2 - i1) as f64;
+        let (i1, i2) = time_range.to_samples(self.time_channel_disp)?;
 
         let mut means = Vec::with_capacity(self.active_indices.len());
         let mut stddevs = Vec::with_capacity(self.active_indices.len());
 
         for &i in &self.active_indices {
+            let i1 = i1.min(self.traces[i].len().saturating_sub(1));
+            let i2 = i2.min(self.traces[i].len().saturating_sub(1));
+
+            let integration_range = (i2 - i1) as f64;
+
             let avg = analysis::average_range((i1, i2), integration_range, &self.traces[i]);
 
             means.push(avg.mean);
@@ -1289,13 +1285,16 @@ impl WaveformArray {
 
         let baselines = self.params.baselines.as_ref().unwrap();
 
-        let (i1, i2) = time_range.to_samples(self.time_channel_disp);
-
-        let integration_range = (i2 - i1) as f64;
+        let (i1, i2) = time_range.to_samples(self.time_channel_disp)?;
 
         let mut areas = Vec::with_capacity(self.active_indices.len());
 
         for (i, &idx) in self.active_indices.iter().enumerate() {
+            let i1 = i1.min(self.traces[idx].len().saturating_sub(1));
+            let i2 = i2.min(self.traces[idx].len().saturating_sub(1));
+
+            let integration_range = (i2 - i1) as f64;
+
             areas.push(analysis::get_area(
                 &self.traces[idx], i1, i2, integration_range, baselines.means[i],
             ));
@@ -1326,8 +1325,8 @@ impl WaveformArray {
         let baselines = self.params.baselines.as_ref().unwrap();
         let extremal_elements = self.params.extremal_elements.as_ref().unwrap();
 
-        let i1 = integration_range_before_pulse_max.to_samples(self.time_channel_disp);
-        let i2 = integration_range_after_pulse_max.to_samples(self.time_channel_disp);
+        let i1 = integration_range_before_pulse_max.to_samples(self.time_channel_disp)?;
+        let i2 = integration_range_after_pulse_max.to_samples(self.time_channel_disp)?;
 
         let mut areas = Vec::with_capacity(self.active_indices.len());
 
@@ -1339,22 +1338,8 @@ impl WaveformArray {
 
             let extr_idx = extremal_elements.idcs[i];
 
-            let n = self.traces[idx].len();
-
-            if i1 > extr_idx {
-                return Err(AnalysisError::IndexError {
-                    idx: extr_idx as isize - i1 as isize, size: n
-                });
-            }
-
-            if i2 + extr_idx >= n {
-                return Err(AnalysisError::IndexError {
-                    idx: (i2 + extr_idx) as isize, size: n
-                });
-            }
-
-            let i1 = extr_idx - i1;
-            let i2 = extr_idx + i2;
+            let i1 = extr_idx.saturating_sub(i1);
+            let i2 = (extr_idx + i2).min(self.traces[idx].len().saturating_sub(1));
 
             let integration_range = (i2 - i1) as f64;
 
@@ -1480,8 +1465,22 @@ impl WaveformArray {
     }
 
 
-    pub fn transform(&self, transforms: impl TransformWaveform) {
-        todo!();
+    pub fn transform(&self, transform: impl TransformWaveform) -> WaveformArray {
+        let mut traces = Vec::new();
+
+        for i in 0..self.traces.len() {
+            traces.push(transform.transform(&self.get(i)).trace);
+        }
+
+        WaveformArray::new(
+            self.name.clone(),
+            traces,
+            self.detector.clone(),
+            self.time_channel_disp,
+            self.global_time_offsets.to_vec(),
+            self.vcal,
+            self.pulse_polarity
+        )
     }
 
 
