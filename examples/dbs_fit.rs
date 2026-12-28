@@ -1,11 +1,13 @@
-use compositron::core::Measurement;
-use compositron::importers::DataFormat;
+use std::path::Path;
+
+use compositron::importers::slope_n42_importer::import_slope_n42;
 
 
 fn main() -> anyhow::Result<()> {
-    let mut m = Measurement::from_file(
-        "../../../../testdata/depth-profile_Copper_0000.n42",
-        &DataFormat::SlopeN42
+    let mut m = import_slope_n42(
+        Path::new(
+            "../testdata/depth-profile_Copper_0000.n42",
+        )
     )?;
 
     let d = m.dbs.spectra.get_mut("OAB").unwrap();

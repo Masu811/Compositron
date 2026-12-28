@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, path::Path};
 use std::io::BufRead;
 use std::sync::Arc;
 
@@ -36,7 +36,7 @@ pub enum CSVImportError {
 }
 
 pub fn import_csv(
-    filepath: &str,
+    filepath: &Path,
     columns: Vec<(String, EventListColumnType)>,
     sep: &str,
     detector: Detector,

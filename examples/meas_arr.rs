@@ -1,9 +1,0 @@
-use compositron::{core::MeasurementArray, importers::DataFormat};
-
-fn main() -> anyhow::Result<()> {
-    let dir = "/home/max/2026-09-05_depth-profile_Li_Reference/";
-
-    let _ = MeasurementArray::from_dir(dir, &DataFormat::SlopeN42)?;
-
-    Ok(())
-}

@@ -3,6 +3,7 @@ use std::collections::{HashMap};
 use std::fmt::{Debug, Display};
 use std::fs::File;
 use std::io::{BufReader, Read, Seek};
+use std::path::Path;
 use std::sync::Arc;
 
 use thiserror::Error;
@@ -210,7 +211,7 @@ pub struct CDBSBinFile {
 
 
 impl CDBSBinFile {
-    pub fn from_file(filepath: &str) -> Result<Self, BinImportError> {
+    pub fn from_file(filepath: &Path) -> Result<Self, BinImportError> {
         let file = File::open(filepath)?;
         let mut reader = BufReader::new(file);
 
@@ -288,7 +289,7 @@ pub struct LazyCDBSBinFile {
 
 
 impl LazyCDBSBinFile {
-    pub fn from_file(filepath: &str) -> Result<Self, BinImportError> {
+    pub fn from_file(filepath: &Path) -> Result<Self, BinImportError> {
         let file = File::open(filepath)?;
         let mut reader = BufReader::new(file);
 

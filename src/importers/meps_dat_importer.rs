@@ -321,12 +321,10 @@ fn import_ph_spectrum(filepath: &PathBuf) -> Option<DBSpectrum> {
     Some(DBSpectrum::new(None, spectrum, detector))
 }
 
-pub fn import_meps_dat(filepath: &str) -> Result<Measurement, ImportError> {
-    let path = Path::new(filepath);
+pub fn import_meps_dat(filepath: &Path) -> Result<Measurement, ImportError> {
+    let datafiles = get_all_filenames(filepath)?;
 
-    let datafiles = get_all_filenames(path)?;
-
-    let dir = path.parent().unwrap_or(Path::new(""));
+    let dir = filepath.parent().unwrap_or(Path::new(""));
 
     let mut m = Measurement::new();
 
@@ -342,7 +340,7 @@ pub fn import_meps_dat(filepath: &str) -> Result<Measurement, ImportError> {
     p.name = filename.clone();
     p.filename = filename.clone();
 
-    m.pals.spectra.insert("A".into(), p);
+    m.pals.spectra.insert("Detpair A".into(), p);
 
     import_params(&dir.join(datafiles.param_file), &mut m);
 

@@ -1,19 +1,18 @@
 use std::io::Write;
+use std::path::Path;
 
-use compositron::core::Measurement;
 use compositron::core::utils::{Unit, EcalCorrectionOrder};
 use compositron::cdbs::cdbspectrum::{
     Area, Axis, LineshapeParamDefinition, ProjectionBins
 };
-use compositron::importers::DataFormat;
+use compositron::importers::slope_n42_importer::import_slope_n42;
 
 
 fn main() -> anyhow::Result<()> {
     // Import
 
-    let mut m = Measurement::from_file(
-        "../../../../testdata/depth-profile_Copper_0000.n42",
-        &DataFormat::SlopeN42
+    let mut m = import_slope_n42(
+        Path::new("../testdata/depth-profile_Copper_0000.n42")
     )?;
 
     let c = m.cdbs.spectra.get_mut("OAA x OAB").unwrap();

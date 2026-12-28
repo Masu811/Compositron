@@ -1,5 +1,6 @@
 use std::fs::File;
 use std::io::{Seek, Read};
+use std::path::Path;
 use std::sync::Arc;
 
 use thiserror::Error;
@@ -458,7 +459,7 @@ fn read_data_array(
 
 
 pub fn import_lecroy_trc(
-    path: &str,
+    path: &Path,
     detector: Detector,
     peak_polarity: PulsePolarity,
 ) -> Result<WaveformArray, TRCImportError> {

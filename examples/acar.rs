@@ -1,5 +1,5 @@
-use std::io::Write;
-use compositron::{core::utils::Detector, elistcol_match, eventlist::eventlist::{Bins, EventListColumnType}, importers::eventlist::bin_importer::import_bin_eventlist_row_major, spectrum_match, spectrum2d_match};
+use std::{io::Write, path::Path};
+use compositron::{eventlist::eventlist::{Bins, EventListColumnType}, importers::eventlist::bin_importer::import_bin_eventlist_row_major, spectrum_match, spectrum2d_match};
 
 fn main() -> anyhow::Result<()> {
     let columns: Vec<(String, EventListColumnType)> = vec![
@@ -11,14 +11,12 @@ fn main() -> anyhow::Result<()> {
         ("e2".into(), EventListColumnType::I32),
     ];
 
-    let keys = columns.iter().map(|x| x.0.clone()).collect::<Vec<_>>();
-
     let elist = import_bin_eventlist_row_major(
-        "/home/max/measurements/old_2d_acar/Cu-poly03-annealed-14K-minus60A-2020-10-09.coi",
+        Path::new("/home/max/measurements/old_2d_acar/Cu-poly03-annealed-14K-minus60A-2020-10-09.coi"),
         columns,
         "A".into(),
+        0,
         compositron::core::utils::ByteOrder::LittleEndian,
-        0
     )?;
 
     let mut bins_x = Bins::from_bin_width(1000., None, None)?;

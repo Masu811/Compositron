@@ -1,20 +1,22 @@
-use compositron::core::Measurement;
-use compositron::importers::{DataFormat, ImportError};
+use std::path::Path;
+
+use compositron::core::{Measurement, MeasurementList};
+use compositron::importers::ImportError;
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 enum MyCustomImportError {
-    #[error("I/O Error")]
-    IOError
+    #[error("Something in my custom importer went wrong")]
+    MyExampleError
 }
 
 fn import_csv(
-    _: &str
+    _: &Path
 ) -> Result<Measurement, Box<dyn std::error::Error + Send + Sync>> {
     let m = Measurement::new();
 
     if true {
-        return Err(Box::new(MyCustomImportError::IOError));
+        return Err(Box::new(MyCustomImportError::MyExampleError));
     }
 
     Ok(m)
@@ -23,9 +25,9 @@ fn import_csv(
 fn main() -> anyhow::Result<(), ImportError> {
     let filename = "";
 
-    let _ = Measurement::from_file(
-        filename,
-        &DataFormat::Custom { importer: import_csv, extension: "csv".into() }
+    let _ = MeasurementList::from_files(
+        &[Path::new(filename)],
+        |path| Ok(import_csv(path)?)
     )?;
 
     Ok(())

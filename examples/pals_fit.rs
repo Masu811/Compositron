@@ -1,12 +1,14 @@
-use compositron::core::Measurement;
-use compositron::importers::DataFormat;
+use std::path::Path;
+
+use compositron::importers::meps_dat_importer::import_meps_dat;
 use compositron::lifetime_model;
 
 
 fn main() -> anyhow::Result<()> {
-    let mut m = Measurement::from_file(
-        "../../../../testdata/1_W3Re6_2.00keV_301.0K_10.0Mio_PALS_01.05.26_08.42.22.dat",
-        &DataFormat::MePSDat
+    let mut m = import_meps_dat(
+        Path::new(
+            "../testdata/1_W3Re6_2.00keV_301.0K_10.0Mio_PALS_01.05.26_08.42.22.dat",
+        )
     )?;
 
     let lt_model = lifetime_model!(
@@ -23,7 +25,7 @@ fn main() -> anyhow::Result<()> {
         "res_t0_2": (0, -200, 200)
     )?;
 
-    let s = m.pals.spectra.get_mut("A").unwrap();
+    let s = m.pals.spectra.get_mut("Detpair A").unwrap();
 
     s.fit(lt_model, 16500, 18000)?;
 

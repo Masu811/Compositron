@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use compositron::{elistcol_match, eventlist::eventlist::{EventListColumnType}, importers::eventlist::bin_importer::import_bin_eventlist_row_major};
 
 fn main() -> anyhow::Result<()> {
@@ -11,11 +13,11 @@ fn main() -> anyhow::Result<()> {
     let keys = columns.iter().map(|x| x.0.clone()).collect::<Vec<_>>();
 
     let elist = import_bin_eventlist_row_major(
-        "/mnt/YSZ-Ref-02_bin/10_YSZ-Ref-02_4.50keV_295.15K_10.0Mio_20.06.25_19.53.07-ListMode_Ch0.bin",
+        Path::new("/mnt/YSZ-Ref-02_bin/10_YSZ-Ref-02_4.50keV_295.15K_10.0Mio_20.06.25_19.53.07-ListMode_Ch0.bin"),
         columns,
         "A".into(),
+        0,
         compositron::core::utils::ByteOrder::BigEndian,
-        0
     )?;
 
     for i in 0..20 {

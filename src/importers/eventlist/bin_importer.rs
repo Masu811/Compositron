@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::io::Read;
+use std::path::Path;
 use std::sync::Arc;
 
 use thiserror::Error;
@@ -135,11 +136,11 @@ fn parse_rows(
 
 
 pub fn import_bin_eventlist_row_major(
-    filepath: &str,
+    filepath: &Path,
     columns: Vec<(String, EventListColumnType)>,
     detector: Detector,
-    byte_order: ByteOrder,
     data_block_offset_bytes: u64,
+    byte_order: ByteOrder,
 ) -> Result<EventList, BinImportError> {
     let mut file = std::fs::File::open(filepath)?;
     let file_len = file.metadata()?.len();

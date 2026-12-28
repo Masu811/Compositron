@@ -5,7 +5,6 @@ pub mod eventlist;
 pub mod waveforms;
 
 use thiserror::Error;
-use crate::core::Measurement;
 
 
 #[derive(Debug, Error)]
@@ -30,18 +29,8 @@ pub enum ImportError {
 
     #[error("Error during data import")]
     CustomImporterError {
+        #[from]
         #[source]
         source: Box<dyn std::error::Error + Send + Sync>,
     },
-}
-
-
-#[derive(Debug, Clone)]
-pub enum DataFormat {
-    SlopeN42,
-    MePSDat,
-    Custom {
-        importer: fn (&str) -> Result<Measurement, Box<dyn std::error::Error + Send + Sync>>,
-        extension: String,
-    }
 }

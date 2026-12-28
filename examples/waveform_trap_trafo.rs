@@ -1,4 +1,5 @@
 use std::io::Write;
+use std::path::Path;
 
 use compositron::waveforms::transformations::{TransformWaveform, TrapezoidTransform};
 use compositron::trace_match;
@@ -8,7 +9,7 @@ use compositron::waveforms::waveform::PulsePolarity;
 
 fn main() -> anyhow::Result<()> {
     let warr = lecroy_trc_importer::import_lecroy_trc(
-        "/var/opt/Waveforms/AMOC_10/C1--AMOC-Test-10--07000.trc",
+        Path::new("/var/opt/Waveforms/AMOC_10/C1--AMOC-Test-10--07000.trc"),
         "C1".into(),
         PulsePolarity::Positive,
     )?;

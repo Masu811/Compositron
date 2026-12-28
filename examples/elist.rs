@@ -1,13 +1,14 @@
 use std::io::Write;
+use std::path::Path;
 
-use compositron::{elistcol_match, spectrum_match, spectrum2d_match};
+use compositron::spectrum2d_match;
 use compositron::eventlist::eventlist::Bins;
 use compositron::eventlist::coinc_eval::CoincEvalMode;
 use compositron::importers::eventlist::nepomuc_cdbs_bin_importer::CDBSBinFile;
 
 
 fn main() -> anyhow::Result<()> {
-    let file = CDBSBinFile::from_file("/home/max/Raw_29889.bin")?;
+    let file = CDBSBinFile::from_file(Path::new("/home/max/Raw_29889.bin"))?;
 
     let mut cbins = Bins::from_bin_width(5., Some(10500.), Some(11500.))?;
     let mut rbins = cbins;

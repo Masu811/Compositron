@@ -1,11 +1,12 @@
-use compositron::{cdbs::cdbspectrum::{Axis, ProjectionBins}, core::{MeasurementList, utils::Unit}, importers::DataFormat};
+use compositron::{cdbs::cdbspectrum::{Axis, ProjectionBins}, core::{MeasurementList, utils::Unit}, importers::slope_n42_importer::import_slope_n42};
 use std::io::Write;
 
 
 fn main() -> anyhow::Result<()> {
     let mut mlist = MeasurementList::from_dir(
-        "/home/max/2026-09-15_CDB_spectra_Li_Reference_PostIssues_newCal_25kv",
-        &DataFormat::SlopeN42
+        std::path::Path::new("/home/max/2026-09-15_CDB_spectra_Li_Reference_PostIssues_newCal_25kv"),
+        &[".n42"],
+        |path| Ok(import_slope_n42(path)?)
     )?;
 
     let mut p_li_rod = Vec::new();

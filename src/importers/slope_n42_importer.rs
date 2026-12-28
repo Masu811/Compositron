@@ -785,10 +785,8 @@ fn import_m(
 }
 
 
-pub fn import_n42(filepath: &str) -> Result<Measurement, ImportError> {
-    let path = Path::new(filepath);
-
-    let mut file = File::open(&path).map_err(
+pub fn import_slope_n42(filepath: &Path) -> Result<Measurement, ImportError> {
+    let mut file = File::open(&filepath).map_err(
         |err| ImportError::FileSystemError {
             inner: err,
             path: filepath.into(),
@@ -813,14 +811,14 @@ pub fn import_n42(filepath: &str) -> Result<Measurement, ImportError> {
 
     let root = doc.root_element();
 
-    let mut m = import_m(&root, &path).map_err(
+    let mut m = import_m(&root, &filepath).map_err(
         |err| ImportError::InvalidN42FormatError {
             inner: err,
             path: filepath.into(),
         }
     )?;
 
-    let filename = path
+    let filename = filepath
         .with_extension("")
         .file_name()
         .and_then(|name| Some(name.to_string_lossy().to_string()));

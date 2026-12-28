@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::io::Write;
+use std::path::Path;
 
 use compositron::elistcol_match;
 use compositron::importers::waveforms::lecroy_trc_importer;
@@ -11,7 +12,7 @@ use compositron::waveforms::waveform::{
 
 fn main() -> anyhow::Result<()> {
     let mut warr = lecroy_trc_importer::import_lecroy_trc(
-        "../../../../testdata/waveforms/C1--Kapton--00000.trc",
+        Path::new("../testdata/waveforms/C1--Kapton--00000.trc"),
         "C1".into(),
         PulsePolarity::Negative,
     )?;

@@ -1,11 +1,10 @@
 use std::collections::HashMap;
+use std::path::Path;
 
 use crate::cdbs::cdbspectrum::{CDBSpectrumArray, Projection, ProjectionRatio};
 use crate::dbs::dbspectrum::DBSpectrumArray;
 use crate::eventlist::eventlist::{CoincidenceEventList, CorrelatedEventLists, EventList};
-use crate::importers::slope_n42_importer::import_n42;
-use crate::importers::meps_dat_importer::import_meps_dat;
-use crate::importers::{DataFormat, ImportError};
+use crate::importers::ImportError;
 use crate::pals::palspectrum::PALSpectrumArray;
 use crate::waveforms::waveform::WaveformArray;
 use crate::{cdbs::CDBSpectrum, dbs::DBSpectrum, pals::PALSpectrum};
@@ -124,20 +123,6 @@ impl Measurement {
             metadata: HashMap::new(),
         }
     }
-
-    pub fn from_file(
-        filepath: &str, format: &DataFormat
-    ) -> Result<Self, ImportError> {
-        Ok(match format {
-            DataFormat::SlopeN42 => import_n42(filepath)?,
-            DataFormat::MePSDat => import_meps_dat(filepath)?,
-            DataFormat::Custom { importer, extension: _ } => {
-                importer(filepath).map_err(
-                    |err| ImportError::CustomImporterError { source: err }
-                )?
-            }
-        })
-    }
 }
 
 
@@ -150,65 +135,60 @@ impl MeasurementList {
         }
     }
 
-    pub fn from_dir(
-        path: &str, format: &DataFormat
+
+    pub fn from_files(
+        filepaths: &[&Path],
+        importer: fn(&Path) -> Result<Measurement, ImportError>
     ) -> Result<Self, ImportError> {
-        let ext = match format {
-            DataFormat::SlopeN42 => "n42",
-            DataFormat::MePSDat => "dat",
-            DataFormat::Custom { importer: _, extension } => extension,
-        };
-
-        let files = std::fs::read_dir(path)?
-            .filter_map(Result::ok)
-            .filter(|x| x.path().extension().and_then(|ext| ext.to_str()) == Some(ext));
-
-        let n_files = files.count();
+        let n_files = filepaths.len();
 
         let mut mlist = MeasurementList::new();
         mlist.measurements.reserve(n_files);
 
-        let mut files = std::fs::read_dir(path)?
-            .filter_map(Result::ok)
-            .filter(|x| x.path().extension().and_then(|ext| ext.to_str()) == Some(ext))
-            .collect::<Vec<_>>();
-
-        files.sort_by(|a, b| natord::compare(
-            &a.file_name().to_string_lossy(),
-            &b.file_name().to_string_lossy(),
-        ));
-
-        for (i, file) in files.iter().enumerate() {
-            let m = Measurement::from_file(
-                file
-                    .path()
-                    .to_str()
-                    .ok_or(std::io::Error::from(std::io::ErrorKind::InvalidFilename))?,
-                format
-            )?;
-
-            mlist.measurements.push(m);
-
-            let bar_size = 20;
-            let frac_complete = (i as f64 + 1.) / n_files as f64;
-            let progress = "=".repeat((bar_size as f64 * frac_complete) as usize);
-            let empty = " ".repeat(bar_size - progress.len());
-
-            print!(
-                "\rImporting: [{}{}] {}/{} ({}%)",
-                progress,
-                empty,
-                i + 1,
-                n_files,
-                (100. * frac_complete) as usize
-            );
+        for file in filepaths {
+            mlist.measurements.push(importer(file)?);
         }
 
-        println!();
+        Ok(mlist)
+    }
+
+
+    pub fn from_dir(
+        path: &Path,
+        valid_file_extensions: &[&str],
+        importer: fn(&Path) -> Result<Measurement, ImportError>
+    ) -> Result<Self, ImportError> {
+        let mut files = std::fs::read_dir(path)?
+            .filter_map(Result::ok)
+            .filter_map(|entry| {
+                let path = entry.path();
+
+                let ext = path.extension()?.to_str()?;
+
+                if valid_file_extensions.contains(&ext) {
+                    Some(path)
+                } else {
+                    None
+                }
+            })
+            .collect::<Vec<_>>();
+
+        files.sort_by(|a, b| {
+            natord::compare(
+                a.to_str().unwrap_or_default(),
+                b.to_str().unwrap_or_default(),
+            )
+        });
+
+        let file_refs: Vec<&std::path::Path> =
+            files.iter().map(|p| p.as_path()).collect();
+
+        let mut mlist = MeasurementList::from_files(&file_refs, importer)?;
 
         mlist.name = std::path::Path::new(path)
             .file_name()
-            .and_then(|name| Some(name.to_string_lossy().to_string()));
+            .and_then(|name| name.to_str())
+            .map(String::from);
 
         Ok(mlist)
     }
@@ -256,10 +236,20 @@ impl MeasurementArray {
     }
 
 
-    pub fn from_dir(
-        path: &str, format: &DataFormat
+    pub fn from_files(
+        filepaths: &[&Path],
+        importer: fn(&Path) -> Result<Measurement, ImportError>
     ) -> Result<Self, ImportError> {
-        Ok(MeasurementList::from_dir(path, format)?.transpose())
+        Ok(MeasurementList::from_files(filepaths, importer)?.transpose())
+    }
+
+
+    pub fn from_dir(
+        path: &Path,
+        valid_file_extensions: &[&str],
+        importer: fn(&Path) -> Result<Measurement, ImportError>
+    ) -> Result<Self, ImportError> {
+        Ok(MeasurementList::from_dir(path, valid_file_extensions, importer)?.transpose())
     }
 
 
